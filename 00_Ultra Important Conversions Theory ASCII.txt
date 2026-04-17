@@ -1,0 +1,49 @@
+1. Know the Difference: Subarray vs Substring vs Subsequence vs Subset
+- see the last table in the website
+
+https://quanticdev.com/algorithms/primitives/subarray-vs-substring-vs-subsequence-vs-subset/
+
+
+2.  
+//Integer to String
+int n = 555;
+string a = to_string(n);
+
+//String to Integer
+string a = "555";
+int x = stoi(a);
+
+//ASCII
+A-Z => 65-90
+a-z => 97-122
+0-9 => 48-57
+
+//char to ASCII
+char x = 'a';
+int y = int(a);
+
+//ASCII to char
+char x = char(65);
+cout << x ;  //A
+
+//char to integer 
+char a = '5';
+int x = a - '0'; //it gets converted to integer, as substration of ascii value happens
+
+
+3. AP - SUM = (n/2)*(2*a + (n-1)*d)
+   GP - SUM = a* ((pow(r, n)-1)/(r-1))   //r!=1
+   Sum of infinite terms of GP, SUM = a / (1 - r), when |r| < 1
+
+4. https://takeuforward.org/maths/check-if-a-number-is-armstrong-number-or-not/
+
+5. Best explanation 
+https://takeuforward.org/data-structure/maximum-product-subarray-in-an-array/
+
+6. sort(arr, arr+n, greater<int>()); //For sorting in descending order
+   
+   for vectors
+   
+   sort(v.begin(), v.end(), greater<int>());
+   
+7. roots of quadratic equation, https://takeuforward.org/data-structure/program-to-find-roots-of-a-quadratic-equation/

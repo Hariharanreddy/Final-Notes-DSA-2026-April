@@ -1,0 +1,779 @@
+# Lecture 63: Binary Tree FAANG Interview Questions - Part 1
+
+5 Questions covered
+
+***
+
+## Question 1: Height of Binary Tree
+
+### Problem Statement
+Given a binary tree, find its height (also called depth). Height is the **longest path between root node and any leaf node**, measured in number of nodes.[1]
+
+**Example Trees:**
+```
+Tree 1:              Tree 2:
+     1                    1
+    / \                  /
+   3   5                2
+  / \   \              /
+ 7  11  17            3
+                     /
+Height = 3          4
+
+                    Height = 4
+```
+
+### Intuition & Key Concept
+Think of height as "**how many levels deep can I go?**" The height of any tree is:
+- Height of left subtree OR
+- Height of right subtree
+- **Whichever is MAXIMUM + 1** (for current node)
+
+**Formula:** `height(node) = max(height(left), height(right)) + 1`[1]
+
+### Approach
+**Recursive Strategy:**
+1. Base case: If node is NULL, return 0
+2. Recursively find height of left subtree
+3. Recursively find height of right subtree
+4. Return `max(left, right) + 1`
+
+### Code Implementation
+
+```cpp
+int height(Node* root) {
+    // Base case: empty tree has height 0
+    if(root == NULL) {
+        return 0;
+    }
+    
+    // Find height of left subtree
+    int leftHeight = height(root->left);
+    
+    // Find height of right subtree
+    int rightHeight = height(root->right);
+    
+    // Return max of both + 1 (for current node)
+    return max(leftHeight, rightHeight) + 1;
+}
+```
+
+### Dry Run Example
+
+**Tree:**
+```
+           1
+          / \
+         2   3
+        / \   \
+       4   5   6
+          /   / \
+         7   8   9
+```
+
+**Recursive Flow:**
+```
+height(1) calls:
+├── height(2) calls:
+│   ├── height(4) → returns 1 (leaf)
+│   └── height(5) calls:
+│       ├── height(7) → returns 1 (leaf)
+│       └── height(NULL) → returns 0
+│       → returns max(1,0)+1 = 2
+│   → returns max(1,2)+1 = 3
+│
+└── height(3) calls:
+    ├── height(NULL) → returns 0
+    └── height(6) calls:
+        ├── height(8) → returns 1
+        └── height(9) → returns 1
+        → returns max(1,1)+1 = 2
+    → returns max(0,2)+1 = 3
+
+Final: max(3,3)+1 = 4
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n) - visiting each node once[1]
+- **Space Complexity:** O(h) where h is height - recursion stack space[1]
+  - Worst case (skewed tree): O(n)
+  - Best case (balanced tree): O(log n)
+
+### 💡 Memory Tip
+**"Max Left Right Plus One"** - Your mantra for height problems!
+
+***
+
+## Question 2: Diameter of Binary Tree
+
+### Problem Statement
+Find the diameter (also called width) of a binary tree. Diameter is the **number of nodes on the longest path between any two nodes** (not necessarily passing through root).[1]
+
+**Example Trees:**
+```
+Tree 1:        Tree 2:           Tree 3:
+    1              1                  1
+   / \            /                  / \
+  2   3          2                  2   3
+                /                      / \
+Diameter = 3   3                      4   5
+                                         / \
+              Diameter = 4              6   7
+                                           /
+                                          8
+                                     
+                                     Diameter = 6
+                                     Path: 8→7→5→3→1→2
+```
+
+### Intuition & Key Concept
+**Three scenarios for diameter at any node:**
+1. **Diameter lies in left subtree** (doesn't involve current node)
+2. **Diameter lies in right subtree** (doesn't involve current node)
+3. **Diameter passes through current node** (left height + right height + 1)
+
+**Answer = max of all three options**[1]
+
+### Approach 1: Brute Force (O(n²))
+
+**Strategy:**
+- For each node, calculate all three options
+- Recursively call diameter() for left and right
+- Call height() separately for option 3
+
+```cpp
+// Helper function - same as Question 1
+int height(Node* root) {
+    if(root == NULL) return 0;
+    return max(height(root->left), height(root->right)) + 1;
+}
+
+int diameter(Node* root) {
+    // Base case
+    if(root == NULL) {
+        return 0;
+    }
+    
+    // Option 1: Diameter in left subtree
+    int op1 = diameter(root->left);
+    
+    // Option 2: Diameter in right subtree
+    int op2 = diameter(root->right);
+    
+    // Option 3: Path through current node
+    int op3 = height(root->left) + height(root->right) + 1;
+    
+    // Return maximum of all three
+    return max(op1, max(op2, op3));
+}
+```
+
+**Problem:** Calling height() separately at every node makes it O(n²)[1]
+
+### Approach 2: Optimized (O(n))
+
+**Key Optimization:** Return **TWO values** in one function call:
+1. Diameter
+2. Height
+
+Use `pair<int, int>` where:
+- `first` = diameter
+- `second` = height[1]
+
+```cpp
+pair<int, int> diameterFast(Node* root) {
+    // Base case: NULL node has diameter=0, height=0
+    if(root == NULL) {
+        pair<int, int> p = make_pair(0, 0);
+        return p;
+    }
+    
+    // Get both diameter and height from left subtree
+    pair<int, int> left = diameterFast(root->left);
+    
+    // Get both diameter and height from right subtree
+    pair<int, int> right = diameterFast(root->right);
+    
+    // Option 1: Diameter in left subtree
+    int op1 = left.first;
+    
+    // Option 2: Diameter in right subtree
+    int op2 = right.first;
+    
+    // Option 3: Path through current node
+    int op3 = left.second + right.second + 1;
+    
+    pair<int, int> ans;
+    
+    // Store diameter (max of three options)
+    ans.first = max(op1, max(op2, op3));
+    
+    // Store height (max of left/right height + 1)
+    ans.second = max(left.second, right.second) + 1;
+    
+    return ans;
+}
+
+// Wrapper function
+int diameter(Node* root) {
+    return diameterFast(root).first;  // Return diameter only
+}
+```
+
+### Visual Representation
+
+**Tree:**
+```
+         1
+        / \
+       2   3
+      / \
+     4   5
+```
+
+**At each node, we return (diameter, height):**
+```
+Node 4: (1, 1) - leaf node
+Node 5: (1, 1) - leaf node
+Node 2: (3, 2) - diameter through this node = 1+1+1 = 3
+Node 3: (1, 1) - leaf node
+Node 1: (4, 3) - diameter = max(3, 1, 2+1+1) = 4
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n) - visiting each node once[1]
+- **Space Complexity:** O(h) - recursion stack[1]
+
+### 💡 Memory Tips
+1. **"Three Options Diamond"** - Left diameter, Right diameter, or Through-me diameter
+2. **"Pair Pattern"** - When you need TWO pieces of info, use pair<>
+3. **"Height Helper"** - Diameter through node = left height + right height + 1
+
+***
+
+## Question 3: Check for Balanced Tree
+
+### Problem Statement
+A binary tree is **height-balanced** if for **every node**, the absolute difference between heights of left and right subtrees is ≤ 1.[1]
+
+**Formula:** `|height(left) - height(right)| ≤ 1` for ALL nodes
+
+**Example Trees:**
+```
+Balanced:               Not Balanced:
+     1                       1
+    / \                     /
+   2   3                   2
+  / \                     /
+ 4   5                   3
+                        /
+Height diff ≤ 1        4
+for all nodes
+                       Height diff at node 1
+                       = |3 - 0| = 3 > 1
+```
+
+### Intuition & Key Concept
+**Three conditions MUST be true for EVERY node:**
+1. Left subtree must be balanced ✓
+2. Right subtree must be balanced ✓
+3. Height difference ≤ 1 ✓
+
+**All three must be TRUE, otherwise tree is NOT balanced**[1]
+
+### Approach 1: Brute Force (O(n²))
+
+```cpp
+// Helper function - same as Question 1
+int height(Node* root) {
+    if(root == NULL) return 0;
+    return max(height(root->left), height(root->right)) + 1;
+}
+
+bool isBalanced(Node* root) {
+    // Base case: empty tree is balanced
+    if(root == NULL) {
+        return true;
+    }
+    
+    // Condition 1: Left subtree balanced?
+    bool left = isBalanced(root->left);
+    
+    // Condition 2: Right subtree balanced?
+    bool right = isBalanced(root->right);
+    
+    // Condition 3: Height difference ≤ 1?
+    bool diff = abs(height(root->left) - height(root->right)) <= 1;
+    
+    // All three must be true
+    if(left && right && diff) {
+        return true;
+    }
+    
+    return false;
+}
+```
+
+**Problem:** Calling height() separately at every node makes it O(n²)[1]
+
+### Approach 2: Optimized (O(n))
+
+**Key Optimization:** Return **TWO values**:
+1. Is balanced? (bool)
+2. Height (int)
+
+Use `pair<bool, int>`[1]
+
+```cpp
+pair<bool, int> isBalancedFast(Node* root) {
+    // Base case: NULL is balanced with height 0
+    if(root == NULL) {
+        pair<bool, int> p = make_pair(true, 0);
+        return p;
+    }
+    
+    // Get info from left subtree
+    pair<bool, int> left = isBalancedFast(root->left);
+    
+    // Get info from right subtree
+    pair<bool, int> right = isBalancedFast(root->right);
+    
+    // Extract values
+    bool leftBalanced = left.first;
+    bool rightBalanced = right.first;
+    bool diff = abs(left.second - right.second) <= 1;
+    
+    pair<bool, int> ans;
+    
+    // Check all three conditions
+    if(leftBalanced && rightBalanced && diff) {
+        ans.first = true;  // Is balanced
+    }
+    else {
+        ans.first = false;  // Not balanced
+    }
+    
+    // Calculate height
+    ans.second = max(left.second, right.second) + 1;
+    
+    return ans;
+}
+
+// Wrapper function
+bool isBalanced(Node* root) {
+    return isBalancedFast(root).first;  // Return balanced status only
+}
+```
+
+### Dry Run Example
+
+**Tree:**
+```
+      1
+     / \
+    10  39
+   /
+  5
+```
+
+**Step-by-step:**
+```
+isBalanced(1):
+├── isBalanced(10):
+│   ├── isBalanced(5): → (true, 1)
+│   └── isBalanced(NULL): → (true, 0)
+│   Check: true && true && |1-0|≤1 → true
+│   Return: (true, 2)
+│
+└── isBalanced(39):
+    ├── isBalanced(NULL): → (true, 0)
+    └── isBalanced(NULL): → (true, 0)
+    Check: true && true && |0-0|≤1 → true
+    Return: (true, 1)
+
+Check at root: true && true && |2-1|≤1 → TRUE
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n) - visiting each node once[1]
+- **Space Complexity:** O(h) - recursion stack[1]
+
+### 💡 Memory Tips
+1. **"Three AND Gates"** - Left balanced AND Right balanced AND Diff ≤ 1
+2. **"Check Every Single Node"** - One unbalanced node = entire tree unbalanced
+3. **"Pair Pattern Again"** - (balanced?, height)
+
+***
+
+## Question 4: Check if Two Trees are Identical
+
+### Problem Statement
+Given two binary trees, determine if they are identical. Trees are identical if they have the same structure and same node values.[1]
+
+**Example:**
+```
+Tree 1:      Tree 2:      Result: Identical
+    1            1
+   / \          / \
+  2   3        2   3
+
+
+Tree 1:      Tree 2:      Result: Not Identical
+    1            1
+   / \          /
+  2   3        2
+```
+
+### Intuition & Key Concept
+**For trees to be identical, three conditions:**
+1. Current node values must match
+2. Left subtrees must be identical
+3. Right subtrees must be identical
+
+**Handle edge cases:**
+- Both NULL → identical ✓
+- One NULL, one not NULL → not identical ✗
+- Both not NULL → compare values and recurse[1]
+
+### Approach
+
+```cpp
+bool isIdentical(Node* r1, Node* r2) {
+    // Case 1: Both are NULL - identical
+    if(r1 == NULL && r2 == NULL) {
+        return true;
+    }
+    
+    // Case 2: One is NULL, other is not - not identical
+    if(r1 == NULL && r2 != NULL) {
+        return false;
+    }
+    
+    if(r1 != NULL && r2 == NULL) {
+        return false;
+    }
+    
+    // Case 3: Both are non-NULL - compare and recurse
+    // Check left subtrees
+    bool left = isIdentical(r1->left, r2->left);
+    
+    // Check right subtrees
+    bool right = isIdentical(r1->right, r2->right);
+    
+    // Check current node values
+    bool value = (r1->data == r2->data);
+    
+    // All three must be true
+    if(left && right && value) {
+        return true;
+    }
+    
+    return false;
+}
+```
+
+### Dry Run Example
+
+**Trees:**
+```
+Tree 1:      Tree 2:
+    1            1
+   / \          / \
+  2   3        2   3
+```
+
+**Execution Flow:**
+```
+isIdentical(1, 1):
+├── isIdentical(2, 2):
+│   ├── isIdentical(NULL, NULL) → true
+│   └── isIdentical(NULL, NULL) → true
+│   value: 2 == 2 → true
+│   Result: true && true && true → TRUE
+│
+└── isIdentical(3, 3):
+    ├── isIdentical(NULL, NULL) → true
+    └── isIdentical(NULL, NULL) → true
+    value: 3 == 3 → true
+    Result: true && true && true → TRUE
+
+value: 1 == 1 → true
+Final: true && true && true → TRUE
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n) - visiting each node once[1]
+- **Space Complexity:** O(h) - recursion stack[1]
+
+### 💡 Memory Tips
+1. **"NULL Cases First"** - Handle all NULL combinations before main logic
+2. **"Three-Way Check"** - Left identical AND Right identical AND Values match
+3. **"Parallel Traversal"** - Move together in both trees
+
+***
+
+## Question 5: Check for Sum Tree
+
+### Problem Statement
+A binary tree is a **Sum Tree** if for every node (except leaves), the node's value equals the sum of values in its left and right subtrees.[1]
+
+**Formula:** `node->data = sum(left subtree) + sum(right subtree)`
+
+**Note:** Leaf nodes are automatically considered Sum Trees[1]
+
+**Example:**
+```
+Sum Tree:              Not Sum Tree:
+     20                     10
+    /  \                   /  \
+   10   10                20   30
+  / \                    / \
+ 5   5                 10  10
+
+20 = 10+10 ✓          10 ≠ 40+30 ✗
+10 = 5+5 ✓
+```
+
+### Intuition & Key Concept
+**Similar pattern to balanced tree:**
+1. Left subtree must be a Sum Tree ✓
+2. Right subtree must be a Sum Tree ✓
+3. Current node value = left sum + right sum ✓
+
+**Special case:** Leaf nodes are always Sum Trees (no children to sum)[1]
+
+### Approach: Optimized with Pair
+
+**Return TWO values:**
+1. Is Sum Tree? (bool)
+2. Sum of subtree (int)
+
+```cpp
+pair<bool, int> isSumTreeFast(Node* root) {
+    // Base case 1: NULL node
+    if(root == NULL) {
+        pair<bool, int> p = make_pair(true, 0);
+        return p;
+    }
+    
+    // Base case 2: Leaf node (automatically Sum Tree)
+    if(root->left == NULL && root->right == NULL) {
+        pair<bool, int> p = make_pair(true, root->data);
+        return p;
+    }
+    
+    // Get info from left subtree
+    pair<bool, int> leftAns = isSumTreeFast(root->left);
+    
+    // Get info from right subtree
+    pair<bool, int> rightAns = isSumTreeFast(root->right);
+    
+    // Extract values
+    bool isLeftSumTree = leftAns.first;
+    bool isRightSumTree = rightAns.first;
+    
+    int leftSum = leftAns.second;
+    int rightSum = rightAns.second;
+    
+    // Check condition: node data = left sum + right sum
+    bool condition = (root->data == leftSum + rightSum);
+    
+    pair<bool, int> ans;
+    
+    // All three conditions must be true
+    if(isLeftSumTree && isRightSumTree && condition) {
+        ans.first = true;
+        // Total sum = current node + left sum + right sum
+        // OR simply = 2 * root->data (since root = left + right)
+        ans.second = 2 * root->data;
+    }
+    else {
+        ans.first = false;
+        ans.second = 0;  // Doesn't matter if not Sum Tree
+    }
+    
+    return ans;
+}
+
+// Wrapper function
+bool isSumTree(Node* root) {
+    return isSumTreeFast(root).first;
+}
+```
+
+### Dry Run Example
+
+**Tree:**
+```
+       10
+      /  \
+     20   30
+    / \
+   10  10
+```
+
+**Step-by-step:**
+```
+isSumTree(10 left leaf): → (true, 10)
+isSumTree(10 right leaf): → (true, 10)
+
+isSumTree(20):
+├── left: (true, 10)
+└── right: (true, 10)
+Check: 20 == 10+10 → TRUE
+Return: (true, 40)  // 20+10+10
+
+isSumTree(30 leaf): → (true, 30)
+
+isSumTree(root 10):
+├── left: (true, 40)
+└── right: (true, 30)
+Check: 10 == 40+30? → 10 == 70? → FALSE
+Return: (false, 0)
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n) - visiting each node once[1]
+- **Space Complexity:** O(h) - recursion stack[1]
+
+### 💡 Memory Tips
+1. **"Leaf Nodes Free Pass"** - Leaves are automatically Sum Trees
+2. **"Sum Flows Upward"** - Each node passes its sum to parent
+3. **"Double or Nothing"** - If Sum Tree, total sum = 2 × current node (since node = left + right)
+
+***
+
+## Master Pattern: The "Pair Technique"
+
+### When to Use Pair<>?
+
+**Problem Signal:** When you need to return **TWO pieces of information** from recursion:
+
+| Problem | First Value | Second Value |
+|---------|-------------|--------------|
+| **Diameter** | Diameter | Height |
+| **Balanced Tree** | Is Balanced? | Height |
+| **Sum Tree** | Is Sum Tree? | Sum |
+| **Largest BST** | Is BST? | Size, Min, Max |
+
+### Pattern Template
+
+```cpp
+pair<bool/int, int> solveOptimized(Node* root) {
+    // 1. Base case
+    if(root == NULL) {
+        return make_pair(default_value1, default_value2);
+    }
+    
+    // 2. Recursive calls
+    pair<bool/int, int> left = solveOptimized(root->left);
+    pair<bool/int, int> right = solveOptimized(root->right);
+    
+    // 3. Extract values
+    auto leftValue1 = left.first;
+    auto leftValue2 = left.second;
+    auto rightValue1 = right.first;
+    auto rightValue2 = right.second;
+    
+    // 4. Process current node
+    pair<bool/int, int> ans;
+    ans.first = // compute based on conditions
+    ans.second = // compute based on formula
+    
+    return ans;
+}
+```
+
+***
+
+## Comparison Table: All 5 Problems
+
+| Problem | Brute Force TC | Optimized TC | Key Technique | Return Type |
+|---------|----------------|--------------|---------------|-------------|
+| **Height** | - | O(n) | Max + 1 | `int` |
+| **Diameter** | O(n²) | O(n) | Pair (diameter, height) | `pair<int, int>` |
+| **Balanced** | O(n²) | O(n) | Pair (balanced?, height) | `pair<bool, int>` |
+| **Identical** | O(n) | O(n) | Three conditions | `bool` |
+| **Sum Tree** | O(n²) | O(n) | Pair (isSumTree?, sum) | `pair<bool, int>` |
+
+***
+
+## 🎯 Interview Tips & Tricks
+
+### 1. **The "Three Conditions" Pattern**
+Most tree problems check THREE things:
+- Left subtree property
+- Right subtree property  
+- Current node property
+
+**Mnemonic:** "LRC" - Left, Right, Current
+
+### 2. **Optimization Signal**
+If you're calling height() or similar function INSIDE a recursive function → You can optimize with pair<>!
+
+### 3. **Base Case Priority**
+Always handle base cases in this order:
+1. NULL nodes
+2. Leaf nodes (if special behavior)
+3. Regular nodes
+
+### 4. **Pair Access**
+- `pair.first` - usually the "answer" (diameter, balanced?, etc.)
+- `pair.second` - usually the "helper" (height, sum, etc.)
+
+### 5. **Recursion Trust**
+**"Solve for ONE node, trust recursion for the rest"**
+- Don't try to visualize entire tree
+- Just handle: base case → process current → combine results
+
+### 6. **Common Formula Bank**
+```cpp
+// Height
+return max(left, right) + 1;
+
+// Diameter through node
+diameter = leftHeight + rightHeight + 1;
+
+// Balance check
+abs(leftHeight - rightHeight) <= 1;
+
+// Sum check
+node->data == leftSum + rightSum;
+
+// Total sum
+totalSum = leftSum + rightSum + node->data;
+// OR
+totalSum = 2 * node->data;  // (if Sum Tree)
+```
+
+## Quick Revision Checklist
+
+**Before Interview:**
+- ✓ Can you write height() from memory?
+- ✓ Do you know when to use pair<>?
+- ✓ Can you identify the "three conditions" in each problem?
+- ✓ Have you practiced dry runs on paper?
+- ✓ Can you optimize O(n²) to O(n) using pair?
+
+**During Interview:**
+1. Draw the tree
+2. Identify base cases
+3. Find the pattern (left, right, current)
+4. Check if you need pair<>
+5. Write clean code with good variable names
+
+***
+
+## Summary
+
+All five problems follow similar patterns:[1]
+
+1. **Height:** Foundation of all tree problems
+2. **Diameter:** Introduces pair technique for optimization
+3. **Balanced:** Applies pair + multiple conditions
+4. **Identical:** Two-tree traversal pattern
+5. **Sum Tree:** Combines all previous concepts
+
+**Master these patterns, and you'll be able to solve 80% of binary tree interview questions!** 🚀
+
+[1](https://www.youtube.com/watch?v=nHMQ33LZ6oA&list=PLDzeHZWIZsTo87y1ytEAqp7wYlEP3nner&index=2)

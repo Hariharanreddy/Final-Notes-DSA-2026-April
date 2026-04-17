@@ -1,0 +1,1339 @@
+# Lecture 64: Binary Tree FAANG Interview Questions - Part 2
+
+## Overview
+This lecture covers 7 advanced binary tree traversal problems frequently asked in FAANG interviews. These problems involve special viewing patterns and traversal techniques.[1]
+
+***
+
+# Q1 - ZigZag Traversal - Hari Code 
+
+## Intuition
+
+This solution uses **Queue + Stack + Flag** to achieve zigzag traversal:[1][2]
+- **L→R levels:** Add nodes directly to result
+- **R→L levels:** Push nodes to stack, then pop entire stack at level end (reverses order)
+- **NULL separator:** Marks level boundaries and triggers direction flip[3]
+
+**Key Insight:** Stack naturally reverses (LIFO), so we use it for R→L levels instead of calculating indices.[1]
+
+***
+
+## Algorithm
+
+1. Initialize queue with root + NULL separator, `flip = true` (L→R)
+2. While queue not empty:
+   - Pop front node
+   - **If NULL (level ended):**
+     - If `flip = false`, empty entire stack to result
+     - Add new NULL separator for next level
+     - Toggle flip flag
+   - **Else (regular node):**
+     - If `flip = true`: Add to result directly
+     - If `flip = false`: Push to stack
+     - Add left and right children to queue
+3. Empty remaining stack (handles last R→L level)
+
+***
+
+## Code
+
+```cpp
+class Solution {
+public:
+    vector<int> zigZagTraversal(Node* root) {
+        if(root == NULL) {
+            return {};
+        }
+        
+        vector<int> ans;
+        stack<int> st;
+        bool flip = true;  // true = L→R, false = R→L
+        
+        queue<Node*> q;
+        q.push(root);
+        q.push(NULL);  // Level separator
+        
+        while(!q.empty()) {
+            Node* temp = q.front();
+            q.pop();
+            
+            if(temp == NULL) {
+                // Level ended
+                if(q.empty()) {
+                    break;
+                }
+                else {
+                    q.push(NULL);  // Next level separator
+                    
+                    // Empty stack if R→L level
+                    if(flip == false) {
+                        while(!st.empty()) {
+                            ans.push_back(st.top());
+                            st.pop();
+                        }
+                    }
+                    
+                    flip = !flip;  // Toggle direction
+                }
+            }
+            else {
+                // Process node
+                if(flip == true) {
+                    ans.push_back(temp->data);  // L→R: direct add
+                }
+                else {
+                    st.push(temp->data);  // R→L: push to stack
+                }
+                
+                // Add children
+                if(temp->left != NULL) {
+                    q.push(temp->left);
+                }
+                if(temp->right != NULL) {
+                    q.push(temp->right);
+                }
+            }
+        }
+        
+        // Handle remaining stack (last R→L level)
+        while(!st.empty()) {
+            ans.push_back(st.top());
+            st.pop();
+        }
+        
+        return ans;
+    }
+};
+```
+
+***
+
+## Dry Run
+
+**Tree:**
+```
+       1
+      / \
+     2   3
+    /     \
+   4       5
+```
+
+**Expected:** `[1, 3, 2, 4, 5]`
+
+***
+
+**Level 0 (L→R):** flip = true
+```
+Process: 1
+Action: Add 1 directly to ans
+Result: [1]
+Queue: [2, 3, NULL]
+```
+
+**Hit NULL → flip = false (now R→L)**
+
+***
+
+**Level 1 (R→L):** flip = false
+```
+Process: 2
+Action: Push 2 to stack
+Stack: [2]
+Queue: [3, NULL, 4]
+
+Process: 3
+Action: Push 3 to stack
+Stack: [2, 3]
+Queue: [NULL, 4, 5]
+```
+
+**Hit NULL → Pop stack to ans:**
+```
+Pop 3: Result = [1, 3]
+Pop 2: Result = [1, 3, 2]
+flip = true (now L→R)
+```
+
+***
+
+**Level 2 (L→R):** flip = true
+```
+Process: 4
+Action: Add 4 directly to ans
+Result: [1, 3, 2, 4]
+
+Process: 5
+Action: Add 5 directly to ans
+Result: [1, 3, 2, 4, 5]
+```
+
+**Final Output:** `[1, 3, 2, 4, 5]` ✓
+
+***
+
+## Complexity
+
+- **Time Complexity:** O(n) - each node processed once[2]
+- **Space Complexity:** O(n) - queue + stack storage[2]
+
+***
+
+## 💡 Memory Trick
+
+**"True Direct, False Stack"** - flip=true adds directly to answer, flip=false pushes to stack for reversal
+***
+
+## Question 2: Boundary Traversal
+
+### Problem Statement
+Given a binary tree, return its boundary traversal in **anticlockwise** direction starting from the root. The boundary includes:
+1. **Left boundary** (excluding leaf nodes)
+2. **All leaf nodes** (left to right)
+3. **Right boundary** (excluding leaf nodes, in reverse order)[2][5]
+
+**Example:**
+```
+Tree:
+        1
+       / \
+      2   3
+     / \   \
+    4   5   6
+       / \
+      7   8
+
+Boundary: [1, 2, 4, 7, 8, 6, 3]
+
+Explanation:
+- Left boundary: 1, 2
+- Leaves: 4, 7, 8, 6
+- Right boundary (reverse): 3
+```
+
+### Intuition & Key Concept
+**Break into 3 parts:**
+1. Traverse left boundary top-down (stop before leaf)
+2. Traverse all leaves left-to-right (use any traversal)
+3. Traverse right boundary bottom-up (stop before leaf, add in reverse)[5][2]
+
+**Important:** Don't count root as leaf even if it has no children. Avoid duplicates!
+
+### Approach
+
+**Algorithm:**
+1. **Part 1 - Left Boundary:**
+   - Start from root's left
+   - Keep going left; if no left, go right
+   - Stop when you hit a leaf node
+   - Add nodes while traversing (top-down)
+   
+2. **Part 2 - Leaf Nodes:**
+   - Traverse left subtree and add all leaves
+   - Traverse right subtree and add all leaves
+   
+3. **Part 3 - Right Boundary:**
+   - Start from root's right
+   - Keep going right; if no right, go left
+   - Stop when you hit a leaf node
+   - Add nodes AFTER recursive call (bottom-up)[5]
+
+### Code Implementation
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+void traverseLeft(Node* root, vector<int> &answer) {
+    if(root == NULL) {
+        return;
+    }
+    
+    // For Leaf Node - don't include
+    if(root->left == NULL && root->right == NULL) {
+        return;
+    }
+
+    // Add current node (top-down)
+    answer.push_back(root->data);
+
+    // Priority: left first, then right
+    if(root->left) {
+        traverseLeft(root->left, answer);
+    } else {
+        traverseLeft(root->right, answer);
+    }
+}
+
+void traverseLeaf(Node* root, vector<int> &answer) {
+    if(root == NULL) {
+        return;
+    }
+    
+    // For Leaf Node - add it
+    if(root->left == NULL && root->right == NULL) {
+        answer.push_back(root->data);
+        return;
+    }
+
+    // Traverse left subtree then right subtree
+    traverseLeaf(root->left, answer);
+    traverseLeaf(root->right, answer);
+}
+
+void traverseRight(Node* root, vector<int> &answer) {
+    if(root == NULL) {
+        return;
+    }
+    
+    // For Leaf Node - don't include
+    if(root->left == NULL && root->right == NULL) {
+        return;
+    }
+
+    // Priority: right first, then left
+    if(root->right) {
+        traverseRight(root->right, answer);
+    } else {
+        traverseRight(root->left, answer);
+    }
+
+    // Add current node AFTER recursive call (bottom-up)
+    answer.push_back(root->data);
+}
+
+vector<int> Boundary(Node* root) {
+    if(root == NULL) {
+        return {};
+    }
+
+    vector<int> answer;
+    answer.push_back(root->data);
+
+    // Part 1: Printing Left Boundary (excluding leaves)
+    traverseLeft(root->left, answer);
+
+    // Part 2: Printing Leaf Nodes from left subtree
+    traverseLeaf(root->left, answer);
+    
+    // Part 3: Printing Leaf Nodes from right subtree
+    traverseLeaf(root->right, answer);
+
+    // Part 4: Printing Right Boundary (excluding leaves, in reverse)
+    traverseRight(root->right, answer);
+    
+    return answer;
+}
+
+int main() {
+    Node* root = NULL;
+    root = buildTree(root);
+    
+    vector<int> answer = Boundary(root);
+
+    cout << "Boundary Traversal: ";
+    for(auto i : answer) {
+        cout << i << " ";
+    }
+
+    return 0;
+}
+```
+
+### Dry Run Example
+
+**Tree:**
+```
+        1
+       / \
+      2   4
+     /     \
+    3       7
+     \       \
+      5       9
+       \     / \
+        6   10 11
+        |
+        8
+```
+
+**Step-by-step:**
+
+**1. Add Root:**
+```
+answer = [1]
+```
+
+**2. Left Boundary (traverseLeft starting from 2):**
+```
+Node 2: Not leaf → add 2 → answer = [1, 2]
+  Go left to 3
+Node 3: Not leaf → add 3 → answer = [1, 2, 3]
+  Go right to 5
+Node 5: Not leaf → add 5 → answer = [1, 2, 3, 5]
+  Go right to 6
+Node 6: Not leaf → add 6 → answer = [1, 2, 3, 5, 6]
+  Go left to 8
+Node 8: Leaf → return (don't add)
+
+Final: answer = [1, 2, 3, 5, 6]
+```
+
+**3. Leaf Nodes from Left Subtree:**
+```
+Traverse left subtree starting from 2:
+  Found leaf 8 → add 8 → answer = [1, 2, 3, 5, 6, 8]
+```
+
+**4. Leaf Nodes from Right Subtree:**
+```
+Traverse right subtree starting from 4:
+  Found leaf 10 → add 10 → answer = [1, 2, 3, 5, 6, 8, 10]
+  Found leaf 11 → add 11 → answer = [1, 2, 3, 5, 6, 8, 10, 11]
+```
+
+**5. Right Boundary (traverseRight starting from 4):**
+```
+Node 4: Not leaf
+  Go right to 7
+  
+Node 7: Not leaf
+  Go right to 9
+  
+Node 9: Not leaf → recurse ends
+  Add 9 → answer = [1, 2, 3, 5, 6, 8, 10, 11, 9]
+  
+Back to 7:
+  Add 7 → answer = [1, 2, 3, 5, 6, 8, 10, 11, 9, 7]
+  
+Back to 4:
+  Add 4 → answer = [1, 2, 3, 5, 6, 8, 10, 11, 9, 7, 4]
+```
+
+**Final Output:** `[1, 2, 3, 5, 6, 8, 10, 11, 9, 7, 4]`
+
+### Key Differences in This Approach
+
+| Aspect | This Approach | Previous Approach |
+|--------|--------------|-------------------|
+| **Left Boundary** | Recursive, adds before recursive call | Iterative while loop |
+| **Right Boundary** | Recursive, adds AFTER recursive call | Iterative + temp vector |
+| **Order Control** | Recursion call placement | Manual reversal |
+| **Clarity** | More intuitive recursion | Requires understanding of iteration |
+
+### Complexity Analysis
+- **Time Complexity:** O(n) - visiting each node once[5]
+- **Space Complexity:** O(h) - recursion stack[5]
+
+### 💡 Memory Tips
+1. **"Before vs After"** - Left boundary adds BEFORE recursion (top-down), Right boundary adds AFTER recursion (bottom-up)
+2. **"Split Leaves"** - Process left subtree leaves and right subtree leaves separately
+3. **"Priority Order"** - Left boundary prefers left child, Right boundary prefers right child
+
+***
+
+## Question 3: Vertical Order Traversal
+
+### Problem Statement
+Given a binary tree, return the vertical order traversal of its nodes' values. Nodes at the same horizontal distance should be printed together.
+
+**Horizontal Distance (HD):**
+- Root has HD = 0
+- Left child: HD = parent HD - 1
+- Right child: HD = parent HD + 1
+
+**Example:**
+```
+Tree:
+        1
+       / \
+      2   3
+     / \   \
+    4   5   6
+         \   \
+          7   8
+
+Vertical Order:
+HD -2: [4]
+HD -1: [2]
+HD  0: [1, 5]
+HD +1: [3, 7]
+HD +2: [6]
+HD +3: [8]
+
+Output: [[4], [2], [1, 5], [3, 7], [6], [8]]
+```
+
+### Intuition & Key Concept
+**Think of vertical lines:** Drop vertical lines at different horizontal distances. Nodes on the same vertical line have the same HD.
+
+**Formula:** `HD = Number of right moves − Number of left moves` from root[7]
+
+**Data Structure:** Use **map<int, vector<int>>** where:
+- Key = Horizontal Distance
+- Value = List of nodes at that HD[8]
+
+### Approach: Using Map + Level Order Traversal
+
+**Algorithm:**
+1. Create a map to store nodes at each HD
+2. Use queue with pairs: (node, HD)
+3. For level order traversal:
+   - Add current node to map[HD]
+   - Push left child with HD-1
+   - Push right child with HD+1
+4. Extract values from map in sorted order of HD[8][7]
+
+### Code Implementation
+
+```cpp
+class Solution
+{
+    public:
+    //Function to find the vertical order traversal of Binary Tree.
+    vector<int> verticalOrder(Node *root)
+    {
+        map<int, map<int,vector<int> > > nodes;
+        queue< pair<Node*, pair<int,int> > > q;
+        vector<int> ans;
+        
+        if(root == NULL)
+            return ans;
+            
+        q.push(make_pair(root, make_pair(0,0)));
+        
+        while(!q.empty()) {
+            pair<Node*, pair<int,int> > temp = q.front();
+            q.pop();
+            Node* frontNode = temp.first;
+            int hd = temp.second.first;
+            int lvl = temp.second.second;
+            
+            nodes[hd][lvl].push_back(frontNode->data);
+            
+            if(frontNode->left)
+                q.push(make_pair(frontNode->left, make_pair(hd-1, lvl+1) ));
+                
+            if(frontNode->right)
+                q.push(make_pair(frontNode->right, make_pair(hd+1, lvl+1)));
+        }
+        
+        for(auto i: nodes) {
+            
+            for(auto j:i.second) {
+                
+                for(auto k:j.second)
+                {
+                    ans.push_back(k);
+                }
+            }
+        }
+        return ans;
+    }
+};
+```
+
+### Dry Run Example
+
+**Tree:**
+```
+       1
+      / \
+     2   3
+    /     \
+   4       5
+```
+
+**Step-by-step:**
+```
+Initial: map = {}, queue = [(1, 0)]
+
+Iteration 1: Process (1, 0)
+  - map[0] = [1]
+  - Push (2, -1), (3, 1)
+  - queue = [(2, -1), (3, 1)]
+
+Iteration 2: Process (2, -1)
+  - map[-1] = [2]
+  - Push (4, -2)
+  - queue = [(3, 1), (4, -2)]
+
+Iteration 3: Process (3, 1)
+  - map[1] = [3]
+  - Push (5, 2)
+  - queue = [(4, -2), (5, 2)]
+
+Iteration 4: Process (4, -2)
+  - map[-2] = [4]
+  - queue = [(5, 2)]
+
+Iteration 5: Process (5, 2)
+  - map[2] = [5]
+  - queue = []
+
+Final map:
+  HD -2: [4]
+  HD -1: [2]
+  HD  0: [1]
+  HD  1: [3]
+  HD  2: [5]
+
+Result: [[4], [2], [1], [3], [5]]
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n log n) - n nodes, map operations log n[7]
+- **Space Complexity:** O(n) - map and queue[7]
+
+### 💡 Memory Tips
+1. **"Right Plus, Left Minus"** - Right child = HD+1, Left child = HD-1
+2. **"Map Magic"** - Map automatically sorts by HD
+3. **"Level Order + HD Tracking"** - Queue stores (node, HD) pairs
+
+***
+
+## Question 4: Top View of Binary Tree
+
+### Problem Statement
+Return the top view of the binary tree. Top view contains nodes visible when viewing the tree from the top. For each HD, print the **first node** encountered.[9]
+
+**Example:**
+```
+Tree:
+       1
+      / \
+     2   3
+    / \   \
+   4   5   6
+
+Top View: [4, 2, 1, 3, 6]
+
+Explanation:
+HD -2: First node is 4
+HD -1: First node is 2
+HD  0: First node is 1
+HD +1: First node is 3
+HD +2: First node is 6
+```
+
+### Intuition & Key Concept
+**Similar to Vertical Order BUT:** For each HD, we only want the **FIRST node** (topmost).[9]
+
+**Strategy:** Use level order traversal. The first node to reach a particular HD is the top view node for that HD.
+
+### Approach
+
+**Algorithm:**
+1. Use map<int, int> to store: HD -> first node's value
+2. Use queue for level order: (node, HD)
+3. For each node:
+   - If HD not in map, add it (first occurrence = top view)
+   - Process children with updated HD[9]
+
+### Code Implementation
+
+```cpp
+vector<int> topView(Node* root) {
+    vector<int> result;
+    
+    if(root == NULL) {
+        return result;
+    }
+    
+    // Map: HD -> first node value at that HD
+    map<int, int> topNode;
+    
+    // Queue: (node, HD)
+    queue<pair<Node*, int>> q;
+    q.push(make_pair(root, 0));
+    
+    while(!q.empty()) {
+        pair<Node*, int> temp = q.front();
+        q.pop();
+        
+        Node* frontNode = temp.first;
+        int hd = temp.second;
+        
+        // If HD seen for first time, this is top view node
+        if(topNode.find(hd) == topNode.end()) {
+            topNode[hd] = frontNode->data;
+        }
+        
+        if(frontNode->left) {
+            q.push(make_pair(frontNode->left, hd - 1));
+        }
+        
+        if(frontNode->right) {
+            q.push(make_pair(frontNode->right, hd + 1));
+        }
+    }
+    
+    // Extract result from map
+    for(auto i : topNode) {
+        result.push_back(i.second);
+    }
+    
+    return result;
+}
+```
+
+### Dry Run Example
+
+**Tree:**
+```
+       1
+      / \
+     2   3
+      \
+       4
+        \
+         5
+          \
+           6
+```
+
+**Step-by-step:**
+```
+Process (1, 0): topNode[0] = 1
+Process (2, -1): topNode[-1] = 2
+Process (3, 1): topNode[1] = 3
+Process (4, 0): HD 0 exists, skip
+Process (5, 1): HD 1 exists, skip
+Process (6, 2): topNode[2] = 6
+
+Final topNode:
+  -1: 2
+   0: 1
+   1: 3
+   2: 6
+
+Result: [2, 1, 3, 6]
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n log n)
+- **Space Complexity:** O(n)
+
+### 💡 Memory Tips
+1. **"First Come First Serve"** - First node at HD wins
+2. **"Check Before Insert"** - Only add if HD not in map
+3. **"Level Order Guarantee"** - Ensures we see top nodes first
+
+***
+
+## Question 5: Bottom View of Binary Tree
+
+### Problem Statement
+Return the bottom view of the binary tree. Bottom view contains nodes visible when viewing the tree from bottom. For each HD, print the **last node** encountered.[9]
+
+**Example:**
+```
+Tree:
+       1
+      / \
+     2   3
+    / \   \
+   4   5   6
+
+Bottom View: [4, 2, 5, 3, 6]
+
+Explanation:
+HD -2: Last node is 4
+HD -1: Last node is 2
+HD  0: Last node is 5
+HD +1: Last node is 3
+HD +2: Last node is 6
+```
+
+### Intuition & Key Concept
+**Opposite of Top View:** For each HD, we want the **LAST node** (bottommost).[9]
+
+**Strategy:** Use level order traversal. Keep **updating** the node at each HD. The last update is the bottom view.
+
+### Approach
+
+**Algorithm:**
+1. Use map<int, int> to store: HD -> node's value
+2. Use queue for level order: (node, HD)
+3. For each node:
+   - **Always update** map[HD] with current node (overwrite)
+   - The last node at each HD is the bottom view[9]
+
+### Code Implementation
+
+```cpp
+vector<int> bottomView(Node* root) {
+    vector<int> result;
+    
+    if(root == NULL) {
+        return result;
+    }
+    
+    // Map: HD -> node value (will be updated)
+    map<int, int> bottomNode;
+    
+    // Queue: (node, HD)
+    queue<pair<Node*, int>> q;
+    q.push(make_pair(root, 0));
+    
+    while(!q.empty()) {
+        pair<Node*, int> temp = q.front();
+        q.pop();
+        
+        Node* frontNode = temp.first;
+        int hd = temp.second;
+        
+        // Always update (last one will remain)
+        bottomNode[hd] = frontNode->data;
+        
+        if(frontNode->left) {
+            q.push(make_pair(frontNode->left, hd - 1));
+        }
+        
+        if(frontNode->right) {
+            q.push(make_pair(frontNode->right, hd + 1));
+        }
+    }
+    
+    // Extract result from map
+    for(auto i : bottomNode) {
+        result.push_back(i.second);
+    }
+    
+    return result;
+}
+```
+
+### Comparison: Top View vs Bottom View
+
+| Aspect | Top View | Bottom View |
+|--------|----------|-------------|
+| **Goal** | First node at HD | Last node at HD |
+| **Check** | `if(map.find(hd) == map.end())` | No check |
+| **Update** | Only if HD not in map | Always update |
+| **Logic** | First come, first serve | Last one standing |
+
+### Dry Run Example
+
+**Tree:**
+```
+       20
+      /  \
+     8    22
+    / \     \
+   5  3     25
+     / \
+    10  14
+```
+
+**Step-by-step:**
+```
+Process (20, 0): bottomNode[0] = 20
+Process (8, -1): bottomNode[-1] = 8
+Process (22, 1): bottomNode[1] = 22
+Process (5, -2): bottomNode[-2] = 5
+Process (3, 0): bottomNode[0] = 3 (updated)
+Process (25, 2): bottomNode[2] = 25
+Process (10, -1): bottomNode[-1] = 10 (updated)
+Process (14, 1): bottomNode[1] = 14 (updated)
+
+Final bottomNode:
+  -2: 5
+  -1: 10
+   0: 3
+   1: 14
+   2: 25
+
+Result: [5, 10, 3, 14, 25]
+```
+
+### Complexity Analysis
+- **Time Complexity:** O(n log n)
+- **Space Complexity:** O(n)
+
+### 💡 Memory Tips
+1. **"Always Update"** - No checking, just overwrite
+2. **"Last Man Standing"** - Final value at each HD wins
+3. **"Level Order Updates"** - Lower levels overwrite upper levels
+
+***
+
+## Question 6: Left View of Binary Tree
+
+### Problem Statement
+Return the left view of the binary tree. Left view contains the **first node** of each level when viewed from the left side.[9]
+
+**Example:**
+```
+Tree:
+       1
+      / \
+     2   3
+    / \   \
+   4   5   6
+        \
+         7
+
+Left View: [1, 2, 4, 7]
+
+Explanation:
+Level 0: First node is 1
+Level 1: First node is 2
+Level 2: First node is 4
+Level 3: First node is 7
+```
+
+### Intuition & Key Concept
+**For each level, print the FIRST node**.[9]
+
+**Two approaches:**
+1. **Level Order:** Track level size, print first node
+2. **Recursion:** Pass level, print when visiting level first time
+
+### Approach 1: Level Order Traversal
+
+```cpp
+vector<int> leftView(Node* root) {
+    vector<int> result;
+    
+    if(root == NULL) {
+        return result;
+    }
+    
+    queue<Node*> q;
+    q.push(root);
+    
+    while(!q.empty()) {
+        int n = q.size();
+        
+        for(int i = 0; i < n; i++) {
+            Node* temp = q.front();
+            q.pop();
+            
+            // First node of level
+            if(i == 0) {
+                result.push_back(temp->data);
+            }
+            
+            if(temp->left) {
+                q.push(temp->left);
+            }
+            
+            if(temp->right) {
+                q.push(temp->right);
+            }
+        }
+    }
+    
+    return result;
+}
+```
+
+### Approach 2: Recursive (More Efficient)
+
+```cpp
+void solve(Node* root, vector<int>& result, int level) {
+    // Base case
+    if(root == NULL) {
+        return;
+    }
+    
+    // If this is the first node of this level
+    if(level == result.size()) {
+        result.push_back(root->data);
+    }
+    
+    // Recur for left first, then right
+    solve(root->left, result, level + 1);
+    solve(root->right, result, level + 1);
+}
+
+vector<int> leftView(Node* root) {
+    vector<int> result;
+    solve(root, result, 0);
+    return result;
+}
+```
+
+### Key Insight
+**Why recursion works:** By visiting left child first, when we reach a new level for the first time, we're always at the leftmost node.[9]
+
+**Condition:** `if(level == result.size())` means we haven't visited this level yet!
+
+### Complexity Analysis
+- **Time Complexity:** O(n)
+- **Space Complexity:** O(h) - recursion stack
+
+### 💡 Memory Tips
+1. **"Level Equals Size"** - `level == result.size()` means first time at level
+2. **"Left First Priority"** - Always recurse left before right
+3. **"One Per Level"** - Each level contributes exactly one node
+
+***
+
+## Question 7: Right View of Binary Tree
+
+### Problem Statement
+Return the right view of the binary tree. Right view contains the **last node** of each level when viewed from the right side.[10][9]
+
+**Example:**
+```
+Tree:
+       1
+      / \
+     2   3
+    / \   \
+   4   5   6
+  /
+ 7
+
+Right View: [1, 3, 6, 7]
+
+Explanation:
+Level 0: Last node is 1
+Level 1: Last node is 3
+Level 2: Last node is 6
+Level 3: Last node is 7
+```
+
+### Intuition & Key Concept
+**For each level, print the LAST node**.[10]
+
+**Two approaches:**
+1. **Level Order:** Track level size, print last node
+2. **Recursion:** Visit RIGHT child first, print when visiting level first time
+
+### Approach 1: Level Order Traversal
+
+```cpp
+vector<int> rightView(Node* root) {
+    vector<int> result;
+    
+    if(root == NULL) {
+        return result;
+    }
+    
+    queue<Node*> q;
+    q.push(root);
+    
+    while(!q.empty()) {
+        int n = q.size();
+        
+        for(int i = 0; i < n; i++) {
+            Node* temp = q.front();
+            q.pop();
+            
+            // Last node of level
+            if(i == n - 1) {
+                result.push_back(temp->data);
+            }
+            
+            if(temp->left) {
+                q.push(temp->left);
+            }
+            
+            if(temp->right) {
+                q.push(temp->right);
+            }
+        }
+    }
+    
+    return result;
+}
+```
+
+### Approach 2: Recursive (Right-First Traversal)
+
+```cpp
+void solve(Node* root, vector<int>& result, int level) {
+    // Base case
+    if(root == NULL) {
+        return;
+    }
+    
+    // If this is the first node of this level
+    if(level == result.size()) {
+        result.push_back(root->data);
+    }
+    
+    // IMPORTANT: Recur for RIGHT first, then left
+    solve(root->right, result, level + 1);
+    solve(root->left, result, level + 1);
+}
+
+vector<int> rightView(Node* root) {
+    vector<int> result;
+    solve(root, result, 0);
+    return result;
+}
+```
+
+### Key Difference: Left View vs Right View
+
+| Aspect | Left View | Right View |
+|--------|-----------|------------|
+| **Level Order** | `if(i == 0)` | `if(i == n-1)` |
+| **Recursive Order** | Left first, then right | **Right first**, then left |
+| **First node at level** | Leftmost | Rightmost |
+
+### Complexity Analysis
+- **Time Complexity:** O(n)
+- **Space Complexity:** O(h) - recursion stack
+
+### 💡 Memory Tips
+1. **"Mirror of Left View"** - Just swap left/right priority
+2. **"Right First Recursion"** - Visit right child before left
+3. **"Same Level Check"** - `level == result.size()` still works!
+
+***
+
+## Bonus Question: Diagonal Traversal
+
+### Problem Statement
+Print diagonal elements in the binary tree. Diagonal traversal follows right pointers while going down left creates new diagonals.
+
+**Example:**
+```
+Tree:
+       8
+      / \
+     3   10
+    / \    \
+   1   6   14
+      / \  /
+     4   7 13
+
+Diagonal Traversal: [[8, 10, 14], [3, 6, 7, 13], [1, 4]]
+```
+
+### Approach
+
+```cpp
+vector<vector<int>> diagonalTraversal(Node* root) {
+    vector<vector<int>> result;
+    
+    if(root == NULL) {
+        return result;
+    }
+    
+    queue<Node*> q;
+    q.push(root);
+    
+    while(!q.empty()) {
+        int size = q.size();
+        vector<int> diagonal;
+        
+        for(int i = 0; i < size; i++) {
+            Node* temp = q.front();
+            q.pop();
+            
+            // Traverse right while adding to diagonal
+            while(temp) {
+                diagonal.push_back(temp->data);
+                
+                // Add left child for next diagonal
+                if(temp->left) {
+                    q.push(temp->left);
+                }
+                
+                // Move right (stays in same diagonal)
+                temp = temp->right;
+            }
+        }
+        
+        result.push_back(diagonal);
+    }
+    
+    return result;
+}
+```
+
+***
+
+## Master Comparison Table
+
+| Problem | Key Data Structure | What to Track | Time | Space |
+|---------|-------------------|---------------|------|-------|
+| **ZigZag** | Queue + Flag | Direction (L→R or R→L) | O(n) | O(n) |
+| **Boundary** | 3 separate functions | Left, Leaves, Right | O(n) | O(h) |
+| **Vertical Order** | Map<HD, vector> | Horizontal Distance | O(n log n) | O(n) |
+| **Top View** | Map<HD, int> | First node at HD | O(n log n) | O(n) |
+| **Bottom View** | Map<HD, int> | Last node at HD (update) | O(n log n) | O(n) |
+| **Left View** | Level tracking | First node at level | O(n) | O(h) |
+| **Right View** | Level tracking | Last node at level | O(n) | O(h) |
+
+***
+
+## Pattern Recognition Guide
+
+### When to Use Map + Queue?
+- Vertical Order Traversal
+- Top View
+- Bottom View
+- **Pattern:** Need to group by horizontal distance
+
+### When to Use Level + Recursion?
+- Left View
+- Right View
+- **Pattern:** Need first/last at each level
+
+### When to Use Flag/Direction?
+- ZigZag Traversal
+- **Pattern:** Alternating behavior per level
+
+### When to Break into Parts?
+- Boundary Traversal
+- **Pattern:** Different rules for different sections
+
+***
+
+## 🎯 Interview Tips & Tricks
+
+### 1. **Horizontal Distance Pattern**
+```cpp
+// For ANY HD-based problem:
+if(going left) hd = parent_hd - 1;
+if(going right) hd = parent_hd + 1;
+```
+
+### 2. **Level-First Detection**
+```cpp
+// When you want FIRST node at level:
+if(level == result.size()) {
+    result.push_back(node->data);
+}
+```
+
+### 3. **Map Auto-Sort**
+C++ map automatically sorts by key (HD), so extraction gives sorted order!
+
+### 4. **Top vs Bottom View**
+```cpp
+// Top View
+if(map.find(hd) == map.end()) {
+    map[hd] = node->data;  // Only first
+}
+
+// Bottom View  
+map[hd] = node->data;  // Always update
+```
+
+### 5. **Left vs Right View**
+```cpp
+// Left View
+solve(root->left, ...);   // Left first
+solve(root->right, ...);
+
+// Right View
+solve(root->right, ...);  // Right first
+solve(root->left, ...);
+```
+
+### 6. **ZigZag Index Formula**
+```cpp
+int index = leftToRight ? i : (size - 1 - i);
+```
+
+***
+
+## Common Mistakes to Avoid
+
+### ❌ Mistake 1: Including Root in Leaf Check (Boundary)
+```cpp
+// WRONG
+if(!isLeaf(root)) result.push_back(root->data);
+addLeaves(root);  // Will add root again if it's leaf
+
+// CORRECT - handle root separately
+```
+
+### ❌ Mistake 2: Not Reversing Right Boundary
+```cpp
+// WRONG
+addRightBoundary(root, result);  // Direct add
+
+// CORRECT
+vector<int> temp;
+// ... collect in temp
+for(int i = temp.size()-1; i >= 0; i--) {
+    result.push_back(temp[i]);
+}
+```
+
+### ❌ Mistake 3: Forgetting to Check Map in Top View
+```cpp
+// WRONG
+topNode[hd] = node->data;  // Always update
+
+// CORRECT
+if(topNode.find(hd) == topNode.end()) {
+    topNode[hd] = node->data;  // Only first
+}
+```
+
+### ❌ Mistake 4: Wrong Recursion Order (Right View)
+```cpp
+// WRONG for Right View
+solve(root->left, ...);
+solve(root->right, ...);
+
+// CORRECT for Right View
+solve(root->right, ...);  // RIGHT FIRST
+solve(root->left, ...);
+```
+
+***
+
+## Practice Strategy
+
+### Level 1: Foundation
+1. **Vertical Order** - Learn HD concept
+2. **Left/Right View** - Level-based thinking
+
+### Level 2: Building Up
+3. **Top/Bottom View** - Apply HD + first/last logic
+4. **ZigZag** - Direction manipulation
+
+### Level 3: Complex
+5. **Boundary Traversal** - Combine multiple techniques
+6. **Diagonal Traversal** - Advanced pattern
+
+***
+
+## Quick Revision Checklist
+
+**Before Interview:**
+- ✓ Can you calculate Horizontal Distance?
+- ✓ Do you know when to use map vs vector?
+- ✓ Can you identify first vs last node at level?
+- ✓ Have you practiced left-first vs right-first recursion?
+- ✓ Can you handle boundary cases (NULL, single node)?
+
+**During Interview:**
+1. Draw the tree and mark what you need
+2. Identify the pattern (HD-based, level-based, etc.)
+3. Choose appropriate data structure
+4. Handle edge cases
+5. Dry run on paper
+
+***
+
+## Summary
+
+These 7 problems cover **different views and traversals** of binary trees:[1]
+
+1. **ZigZag:** Alternating level order
+2. **Boundary:** Perimeter traversal
+3. **Vertical Order:** Group by horizontal distance
+4. **Top View:** First at each HD
+5. **Bottom View:** Last at each HD
+6. **Left View:** First at each level
+7. **Right View:** Last at each level
+
+**Master the patterns:**
+- HD calculation for vertical problems
+- Level tracking for view problems
+- Direction/flag for alternating patterns
+- Map + Queue combination
+
+**These patterns appear in 60% of tree interview questions!** 🚀
