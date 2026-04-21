@@ -6,14 +6,5 @@ https://github.com/Prince-1501/Complete-DSA-Preparation
 
 https://leetcode.com/problems/sort-characters-by-frequency/submissions/1980633175/
 
-
-Prefix-Sum 
-
-3. Important question on subarray sum equals k - prefix sum + hashmap 
-remember to initialize map[0] = 1
-
-https://leetcode.com/problems/subarray-sum-equals-k/description/
-
-4. custom comparators are extremely useful for sorting vector pairs. Use C++ STL notes
-
+3. custom comparators are extremely useful for sorting vector pairs. Use C++ STL notes
 

@@ -1,4 +1,5 @@
 # Problem Name LeetCode Link
+
 1 Range Sum Query -
 
 Immutable
@@ -8,14 +9,11 @@ https://leetcode.com/
 problems/range-sum-
 query-immutable/
 
-2 Subarray Sum Equals
+2 Subarray Sum Equals K
+Important question on subarray sum equals k - prefix sum + hashmap
+remember to initialize map[0] = 1
 
-K
-
-https://leetcode.com/
-
-problems/subarray-
-sum-equals-k/
+https://leetcode.com/problems/subarray-sum-equals-k/
 
 3 Maximum Size
 
