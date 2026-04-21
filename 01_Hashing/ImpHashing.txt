@@ -1,3 +1,0 @@
-All the pdf/theory taught in videos and codes are available in structured manner in below GitHub link -
-
-https://github.com/Prince-1501/Complete-DSA-Preparation
